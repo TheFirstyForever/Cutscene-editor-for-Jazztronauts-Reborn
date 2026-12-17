@@ -175,7 +175,7 @@ function ED.OpenAnimEditor(trackid, clipid)
 	ED.gizmode = "rotate"
 	ED.BuildAnimEditor()
 	if ED.RefreshPanel then ED.RefreshPanel() end
-	print("[AnimEditor] скелет виден: клик по суставу — кость, кольца/стрелки — поза, Alt+вращение — по цепочке, I — ключ, Ctrl+C/V — копипаст")
+	print("[AnimEditor] скелет виден: клик по суставу — кость, кольца/стрелки — поза, Alt+вращение — по цепочке, Alt+B — все кости, I — ключ, Ctrl+C/V — копипаст")
 	return true
 end
 
@@ -589,6 +589,7 @@ function ED.BuildAnimEditor()
 			"  3) отпустил — поза мгновенно замерзает, ставь ключ.",
 			"  Клик вне маски тащит актёра целиком по одной оси.",
 			"  Esc/ПКМ посреди хвата не работают — это не баг.",
+			"  Alt+B или «Все кости» — маска разом, повтор — снять.",
 			"",
 			"Лимиты — кнопка «Лимиты: вкл/выкл» рядом:",
 			"  вкл — суставы не выгибаются дальше ~55° от покоя;",
@@ -635,6 +636,15 @@ function ED.BuildAnimEditor()
 		end
 		limRefresh()
 	end
+
+	-- «Все кости» — разметить/снять всю маску выделения разом
+	-- (то же, что хоткей Alt+B): для тряпичной маски и мультидрэга
+	local allBonesBtn = vgui.Create("DButton", win)
+	allBonesBtn:SetPos(686, ty)
+	allBonesBtn:SetSize(88, 22)
+	Style.ApplyButton(allBonesBtn)
+	allBonesBtn:SetText("Все кости")
+	allBonesBtn.DoClick = function() ED.SelectAllBones() end
 
 	-- ---------- ruler + строки ----------
 	-- общая геометрия шкалы: локальное время lt -> x внутри шкалы

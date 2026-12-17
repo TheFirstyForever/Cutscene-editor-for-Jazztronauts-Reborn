@@ -2977,6 +2977,11 @@ end
 ED.selactors = ED.selactors or {}
 ED.selbones = ED.selbones or {}
 
+local function selEnt()
+	local a = ED.selected and ED.actors[ED.selected]
+	return a and IsValid(a.ent) and a.ent or nil, a
+end
+
 function ED.SelActors()
 	local out = {}
 	for name in pairs(ED.selactors) do
@@ -2997,6 +3002,33 @@ function ED.SelBones(ent)
 		if id then out[1] = { id = id, name = ED.selectedBone } end
 	end
 	return out
+end
+
+-- «выделить всё» по костям (Blender A): если маска уже полная —
+-- снимает выделение, иначе размечает все кости актёра разом.
+-- Одна маска на всё: мультидрэг костей + маска тряпичного солвера.
+function ED.SelectAllBones()
+	local ent = selEnt()
+	if not ent then print("[Editor] сначала выбери актёра") return false end
+	ent:SetupBones()
+	local n = ent:GetBoneCount() or 0
+	if n == 0 then return false end
+	local cnt = 0
+	for _ in pairs(ED.selbones or {}) do cnt = cnt + 1 end
+	if cnt >= n then
+		ED.selbones = {}
+		print("[Editor] выделение костей снято")
+	else
+		local set = {}
+		for i = 0, n - 1 do set[ent:GetBoneName(i)] = true end
+		ED.selbones = set
+		if not ED.selectedBone or not set[ED.selectedBone] then
+			ED.selectedBone = ent:GetBoneName(0)
+		end
+		print("[Editor] выделены все кости: " .. n)
+	end
+	if ED.RefreshPanel then ED.RefreshPanel() end
+	return true
 end
 
 function ED.WorldSelect()
@@ -3421,11 +3453,6 @@ local AXES = {
 	{ dir = Vector(0, 0, 1), col = Color(80, 120, 240), name = "z" },
 }
 local GIZMO_LEN = 42
-
-local function selEnt()
-	local a = ED.selected and ED.actors[ED.selected]
-	return a and IsValid(a.ent) and a.ent or nil, a
-end
 
 -- пересечение луча мыши с плоскостью переноса. Для Blender-like drag'а
 -- оно стабильнее closest-point-on-axis: чувствительность одинаковая на
@@ -4434,6 +4461,20 @@ JazzReb.Sched.Think("JazzReb_CS_EditorModalHotkeys", function()
 	end
 	ED._modalkeyheld[KEY_X] = xdown
 
+	-- Alt+B — выделить/снять все кости разом (все кости в маску
+	-- тряпички/мультидрэга одной комбинацией, голый B — bone-режим).
+	-- altb — метка «комбо живо в последний тик»: B-тап после
+	-- отпускания комбо ею глушится, иначе bone-режим переключался бы.
+	local altb = (input.IsKeyDown(KEY_LALT) or input.IsKeyDown(KEY_RALT))
+		and input.IsKeyDown(KEY_B)
+	if altb then
+		if not ED._modalkeyheld.altbheld then ED.SelectAllBones() end
+		ED._modalkeyheld.altbheld = true
+		ED._modalkeyheld.altb = CurTime()
+	else
+		ED._modalkeyheld.altbheld = nil
+	end
+
 	-- Tap-действия не мешают камере: удержание WASD/Space по-прежнему
 	-- полёт, а короткий тап — редакторская команда.
 	local taps = {
@@ -4444,6 +4485,9 @@ JazzReb.Sched.Think("JazzReb_CS_EditorModalHotkeys", function()
 			startTransformHotkey("scale")
 		end,
 		[KEY_B] = function()
+			-- Alt+B недавно выделил все кости — отпускание B не должно
+			-- дёргать bone-режим (тап на той же клавише)
+			if CurTime() - (ED._modalkeyheld.altb or -9) < 0.4 then return end
 			-- как в Blender хоткеи контекстные по editor area: над dope sheet
 			-- B армирует box-select ключей, в 3D-вью — переключает bone-режим
 			if ED.AnimEditorMouseOver and ED.AnimEditorMouseOver() then
