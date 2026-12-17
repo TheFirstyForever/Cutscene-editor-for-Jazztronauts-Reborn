@@ -1,0 +1,16 @@
+"AddonInfo"
+{
+	"name"			"Cutscene Editor for Jazztronauts Reborn"
+	"version"		"1.0.0"
+	"author_name"		"The_Firsty_Forover"
+	"info"			"Редактор катсцен и анимаций Jazztronauts Reborn — работает в sandbox и jazztronauts"
+	"mount"			"1"
+
+	"tags"
+	{
+		"tool"		"1",
+		"fun"		"1"
+	}
+
+	"type"			"tool"
+}
